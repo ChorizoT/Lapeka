@@ -103,4 +103,11 @@
     <string name="filter_not_installed">Non installées</string>
     <string name="text_no_matching_app">Houston, les applications se sont volatilisées !</string>
     <string name="action_share_shortcut">Partager</string>
+    <string name="action_report">Signaler</string>
+    <string name="report_title">Signaler une app</string>
+    <string name="report_subtitle">Aidez-nous à nous améliorer en signalant des problèmes avec cette application.</string>
+    <string name="report_message_label">Votre signalement</string>
+    <string name="report_message_placeholder">Décrivez le problème rencontré…</string>
+    <string name="text_no_update_available">Zéro anomalie sur le radar. Toutes vos apps sont à jour.</string>
+    <string name="action_add">Ajouter</string>
 </resources>

@@ -1,7 +1,10 @@
 package fr.birdywood.lapeka.data
 
+import kotlinx.serialization.Serializable
 import retrofit2.Response
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Query
 import retrofit2.http.Url
 
@@ -23,4 +26,19 @@ interface AppsApiService {
     // ---- Featured apps (fixed BirdyWood URL, injected by NetworkModule) ----
     @GET("project/projects.json")
     suspend fun getFeaturedApps(): Response<List<FeaturedApp>>
+
+    // ---- Report an app (fixed BirdyWood URL) ----
+    @POST("https://lapeka.labs.birdywood.fr/report")
+    suspend fun reportApp(@Body request: ReportRequest): Response<Unit>
 }
+
+@Serializable
+data class ReportRequest(
+    val appId: String,
+    val appName: String,
+    val packageName: String,
+    val versionName: String,
+    val versionCode: Long,
+    val manifestUrl: String,
+    val message: String
+)

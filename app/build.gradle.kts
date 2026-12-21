@@ -7,15 +7,17 @@ plugins {
 android {
     namespace = "fr.birdywood.lapeka"
     compileSdk {
-        version = release(37)
+        version = release(37){
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
         applicationId = "fr.birdywood.lapeka"
         minSdk = 26
         targetSdk = 37
-        versionCode = 28
-        versionName = "2.3.3"
+        versionCode = 29
+        versionName = "2.4.0"
     }
 
     flavorDimensions += "version"
@@ -74,7 +76,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.text.google.fonts)
     implementation(libs.androidx.compose.ui.text)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.ui)
     implementation(libs.androidx.navigation.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.activity.compose)
@@ -99,5 +100,7 @@ dependencies {
 
     // BirdyAuth
     implementation(libs.androidx.datastore.preferences)
+
+    implementation(libs.junit)
 
 }

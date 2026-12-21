@@ -11,10 +11,36 @@ import fr.birdywood.lapeka.utils.AppPreferences
  */
 class ManifestConfig(val context: Context) {
 
-    var manifestUrl: String
-        get() = AppPreferences.manifestUrl
-        set(value)  { AppPreferences.manifestUrl = value }
+    var manifestUrls: Array<String>
+        get() = AppPreferences.manifestUrlArr
+        set(value) {
+            AppPreferences.manifestUrlArr = value
+        }
+
+    val primaryManifestUrl: String
+        get() = manifestUrls.firstOrNull().orEmpty()
 
     val hasManifestUrl: Boolean
-        get() = manifestUrl.isNotBlank()
+        get() = manifestUrls.any { it.isNotBlank() }
+
+
+    fun addUrl(url: String) {
+        if (url.isNotBlank() && manifestUrls.contains(url)) return
+        manifestUrls = manifestUrls + url
+    }
+
+    fun updateUrl(index: Int, newUrl: String) {
+        if (index !in manifestUrls.indices) return
+        val updated = manifestUrls.copyOf()
+        updated[index] = newUrl
+        manifestUrls = updated
+    }
+
+    fun removeUrl(url: String) {
+        manifestUrls = manifestUrls.filter { it != url }.toTypedArray()
+    }
+
+    fun removeUrl(id: Int){
+        manifestUrls = manifestUrls.filterIndexed { index, _ -> index != id }.toTypedArray()
+    }
 }

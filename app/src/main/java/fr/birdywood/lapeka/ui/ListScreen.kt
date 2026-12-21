@@ -200,25 +200,33 @@ fun ListScreen(viewModel: ListViewModel = viewModel()) {
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(
-                                            painterResource(R.drawable.planet_24),
-                                            modifier = Modifier.size(72.dp),
-                                            tint = MaterialTheme.colorScheme.tertiary,
-                                            contentDescription = null
-                                        )
-
-                                        Spacer(modifier = Modifier.height(32.dp))
-
-                                        Text(
-                                            stringResource(R.string.text_no_matching_app),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            textAlign = TextAlign.Center
-                                        )
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        Button(onClick = { viewModel.toggleSettings(true) }) {
+                                        if (uiState.filter == FilterSelect.UPDATE_AVAILABLE){
                                             Text(
-                                                stringResource(R.string.action_configure)
+                                                stringResource(R.string.text_no_update_available),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                textAlign = TextAlign.Center
                                             )
+                                        }else {
+                                            Icon(
+                                                painterResource(R.drawable.planet_24),
+                                                modifier = Modifier.size(72.dp),
+                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                contentDescription = null
+                                            )
+
+                                            Spacer(modifier = Modifier.height(32.dp))
+
+                                            Text(
+                                                stringResource(R.string.text_no_matching_app),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                textAlign = TextAlign.Center
+                                            )
+                                            Spacer(modifier = Modifier.height(16.dp))
+                                            Button(onClick = { viewModel.toggleSettings(true) }) {
+                                                Text(
+                                                    stringResource(R.string.action_configure)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -233,7 +241,8 @@ fun ListScreen(viewModel: ListViewModel = viewModel()) {
                                 app = app,
                                 isMultiColumn = isMultiColumn,
                                 onAction = { viewModel.addToQueue(app) },
-                                onCancel = { viewModel.removeToQueue(app) })
+                                onCancel = { viewModel.removeToQueue(app) },
+                                onReport = { viewModel.showReportSheet(app) })
                         }
                     }
 
@@ -356,7 +365,7 @@ fun OfflineState(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun AppCard(app: TrackedApp, isMultiColumn: Boolean, onAction: () -> Unit, onCancel: () -> Unit) {
+private fun AppCard(app: TrackedApp, isMultiColumn: Boolean, onAction: () -> Unit, onCancel: () -> Unit, onReport: () -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val appCond =
         app.status is AppStatus.Downloading || app.status is AppStatus.Installing || app.status is AppStatus.Queued
@@ -384,13 +393,26 @@ private fun AppCard(app: TrackedApp, isMultiColumn: Boolean, onAction: () -> Uni
                     /*.background(MaterialTheme.colorScheme.secondaryContainer)*/,
                     contentAlignment = Alignment.Center
                 ) {
-                    AsyncImage(
-                        model = app.remote.iconUrl,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(sizeIcon.dp)
-                            .clip(clip)
-                    )
+                    if (app.remote.iconUrl.isNullOrBlank()) {
+                        Icon(
+                            painterResource(R.drawable.android_24),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(sizeIcon.dp)
+                                .clip(clip),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        AsyncImage(
+                            model = app.remote.iconUrl,
+                            contentDescription = null,
+                            error = painterResource(R.drawable.android_24),
+                            placeholder = painterResource(R.drawable.rounded_apps_24),
+                            modifier = Modifier
+                                .size(sizeIcon.dp)
+                                .clip(clip)
+                        )
+                    }
 
                     if (app.status is AppStatus.Downloading) {
                         androidx.compose.animation.AnimatedVisibility(
@@ -498,6 +520,22 @@ private fun AppCard(app: TrackedApp, isMultiColumn: Boolean, onAction: () -> Uni
                             }
                         }
                         Text(annotatedString, style = MaterialTheme.typography.bodySmall)
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_report),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable(onClick = onReport)
+                                .padding(horizontal = 0.dp, vertical = 4.dp)
+                        )
                     }
 
                 }

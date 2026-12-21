@@ -13,6 +13,7 @@ import fr.birdywood.lapeka.data.AppStatus
 import fr.birdywood.lapeka.data.AppsRepository
 import fr.birdywood.lapeka.data.FeaturedApp
 import fr.birdywood.lapeka.data.ManifestConfig
+import fr.birdywood.lapeka.data.NetworkModule
 import fr.birdywood.lapeka.data.TrackedApp
 import fr.birdywood.lapeka.installer.ApkDownloader
 import fr.birdywood.lapeka.installer.InstallEvent
@@ -21,6 +22,7 @@ import fr.birdywood.lapeka.installer.NotificationHelper
 import fr.birdywood.lapeka.installer.SilentInstaller
 import fr.birdywood.lapeka.utils.AppPreferences
 import fr.birdywood.lapeka.utils.FilterSelect
+import fr.birdywood.lapeka.utils.ReportSanitizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,11 +34,12 @@ data class AppListUiState(
     val featuredApps: List<FeaturedApp> = emptyList(),
     val isLoadingFeaturedApps: Boolean = false,
     val errorMessage: String? = null,
-    val manifestUrl: String = "",
+    val manifestUrls: Array<String> = arrayOf(),
     val showFeaturedApps: Boolean = true,
     val showSettings: Boolean = false,
     val searchQuery: String = "",
-    val filter: FilterSelect = FilterSelect.DEFAULT
+    val filter: FilterSelect = FilterSelect.DEFAULT,
+    val appToReport: TrackedApp? = null
 )
 
 class ListViewModel(application: Application) : AndroidViewModel(application) {
@@ -51,7 +54,7 @@ class ListViewModel(application: Application) : AndroidViewModel(application) {
     private val notificationHelper = NotificationHelper(application)
 
     private val _uiState = MutableStateFlow(
-        AppListUiState(manifestUrl = manifestConfig.manifestUrl, showSettings = manifestConfig.manifestUrl.isBlank())
+    AppListUiState(manifestUrls = manifestConfig.manifestUrls, showSettings = false)
     )
     val uiState: StateFlow<AppListUiState> = _uiState.asStateFlow()
 
@@ -80,14 +83,34 @@ class ListViewModel(application: Application) : AndroidViewModel(application) {
 
     }
 
-    fun setManifestUrl(url: String) {
-        manifestConfig.manifestUrl = url
-        _uiState.value = _uiState.value.copy(manifestUrl = url)
+    fun addManifestUrl(url: String = ""){
+        manifestConfig.addUrl(url)
+        _uiState.value = _uiState.value.copy(manifestUrls = manifestConfig.manifestUrls)
+    }
+
+    fun deleteManifestUrl(id: Int){
+        manifestConfig.removeUrl(id)
+        _uiState.value = _uiState.value.copy(manifestUrls = manifestConfig.manifestUrls)
+        refresh()
+    }
+
+    fun setManifestUrl(id: Int, url: String) {
+        if (manifestConfig.manifestUrls.size <= id){
+            addManifestUrl(url)
+        }else {
+            /*manifestConfig.manifestUrl = url
+            _uiState.value = _uiState.value.copy(manifestUrl = url)*/
+            manifestConfig.updateUrl(id, url)
+            _uiState.value = _uiState.value.copy(manifestUrls = manifestConfig.manifestUrls)
+        }
         refresh()
     }
 
     fun refresh(forceReload: Boolean = false) {
-        if (!manifestConfig.hasManifestUrl) return
+        if (!manifestConfig.hasManifestUrl) {
+            _uiState.value = _uiState.value.copy(errorMessage = "No manifest URL set", apps = emptyList())
+            return
+        }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoadingApps = true, errorMessage = null)
             try {
@@ -253,5 +276,49 @@ class ListViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleSettings(value: Boolean){
         _uiState.value = _uiState.value.copy(showSettings = value)
+    }
+
+    fun showReportSheet(app: TrackedApp) {
+        _uiState.value = _uiState.value.copy(appToReport = app)
+    }
+
+    fun dismissReportSheet() {
+        _uiState.value = _uiState.value.copy(appToReport = null)
+    }
+
+    fun submitReport(message: String) {
+        val app = _uiState.value.appToReport ?: return
+        // Dismiss the sheet immediately, send report in background
+        _uiState.value = _uiState.value.copy(appToReport = null)
+        viewModelScope.launch {
+            try {
+                // App IDs are prefixed with the manifest index: "${i}_${remote.id}"
+                val manifestIndex = app.remote.id.substringBefore('_').toIntOrNull()
+                val manifestUrl = manifestIndex?.let { manifestConfig.manifestUrls.getOrNull(it) } ?: ""
+                val request = fr.birdywood.lapeka.data.ReportRequest(
+                    appId = app.remote.id.substringAfter('_'),
+                    appName = app.remote.name,
+                    packageName = app.remote.packageName,
+                    versionName = app.installedVersionName?: app.remote.versionName,
+                    versionCode = app.installedVersionCode?: app.remote.versionCode,
+                    manifestUrl = ReportSanitizer.sanitizeManifestUrlForReport(manifestUrl),
+                    message = message
+                )
+                val response = NetworkModule.appsApiService.reportApp(request)
+                if (response.isSuccessful) {
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = "Report sent successfully"
+                    )
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = "Failed to send report: HTTP ${response.code()}"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    errorMessage = "Failed to send report: ${e.message}"
+                )
+            }
+        }
     }
 }

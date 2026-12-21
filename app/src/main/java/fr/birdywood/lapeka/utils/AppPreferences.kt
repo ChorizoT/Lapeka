@@ -5,12 +5,15 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import fr.birdywood.lapeka.BuildConfig
 import fr.birdywood.lapeka.R
+import org.json.JSONArray
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 
 object AppPreferences {
     private const val PREF_NAME = "app_settings"
+    private const val LEGACY_MANIFEST_URL_KEY = "manifestUrl"
+    private const val MANIFEST_URLS_KEY = "manifestUrlArr"
     private lateinit var preferences: SharedPreferences
 
     /* String ressources */
@@ -20,6 +23,15 @@ object AppPreferences {
         preferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
         darkmodeString = context.getString(R.string.settings_select_system_mode)
+        migrateLegacyManifestUrl()
+    }
+
+    private fun migrateLegacyManifestUrl() {
+        if (preferences.contains(MANIFEST_URLS_KEY)) return
+        val legacyUrl = runCatching {
+            preferences.getString(LEGACY_MANIFEST_URL_KEY, null)
+        }.getOrNull() ?: return
+        manifestUrlArr = if (legacyUrl.isBlank()) arrayOf() else arrayOf(legacyUrl)
     }
 
     private fun <T> pref(defaultValue: T, key: String? = null) =
@@ -35,7 +47,7 @@ object AppPreferences {
     var labs: Boolean by pref(true)
     var lastVersionCode: Int by pref(-1)
     var showFeaturedApps: Boolean by pref({ !BuildConfig.IS_FOSS })
-    var manifestUrl: String by pref("https://lapeka.labs.birdywood.fr/data")
+    var manifestUrlArr: Array<String> by pref({ if (BuildConfig.IS_FOSS) arrayOf() else arrayOf("https://lapeka.labs.birdywood.fr/data")}, MANIFEST_URLS_KEY)
 
 }
 
@@ -58,6 +70,11 @@ class Preference<T>(
             is Boolean -> preferences.getBoolean(key, defaultValue) as T
             is Float -> preferences.getFloat(key, defaultValue) as T
             is Long -> preferences.getLong(key, defaultValue) as T
+            is Array<*> -> {
+                val jsonString = preferences.getString(key, null) ?: return defaultValue
+                val jsonArray = JSONArray(jsonString)
+                Array(jsonArray.length()) { i -> jsonArray.getString(i) } as T
+            }
             else -> throw IllegalArgumentException("Type non supporté")
         }
     }
@@ -73,6 +90,11 @@ class Preference<T>(
                 is Boolean -> putBoolean(key, value)
                 is Float -> putFloat(key, value)
                 is Long -> putLong(key, value)
+                is Array<*> -> {
+                    val jsonArray = JSONArray()
+                    value.forEach { jsonArray.put(it.toString()) }
+                    putString(key, jsonArray.toString())
+                }
                 else -> throw IllegalArgumentException("Type non supporté")
             }
         }

@@ -182,12 +182,13 @@ fun SettingsTextFieldTile(
             .clip(position.shape())
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
     ) {
-        SettingsTile(
-            title = title,
-            subtitle = subtitle,
-            icon = icon,
-            color = Color.Transparent
-        )
+        if (title != "")
+            SettingsTile(
+                title = title,
+                subtitle = subtitle,
+                icon = icon,
+                color = Color.Transparent
+            )
 
         Row(
             modifier = Modifier

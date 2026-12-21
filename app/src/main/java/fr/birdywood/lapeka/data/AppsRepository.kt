@@ -13,31 +13,40 @@ class AppsRepository(
 ) {
     suspend fun fetchTrackedApps(forceReload: Boolean = false): List<TrackedApp> {
         if (!manifestConfig.hasManifestUrl) return emptyList()
+        val result = mutableListOf<TrackedApp>()
+        val seenPackageNames = mutableSetOf<String>()
 
-        val response = apiService.getApps(manifestConfig.manifestUrl, force = forceReload)
-        if (!response.isSuccessful) throw IOException("Manifest fetch failed: HTTP ${response.code()}")
+        for ((i, url) in manifestConfig.manifestUrls.withIndex()) {
+            if (url.isBlank()) continue
+            val response = apiService.getApps(url, force = forceReload)
+            if (!response.isSuccessful) throw IOException("Manifest fetch failed: HTTP ${response.code()}")
 
-        val remoteApps = response.body() ?: emptyList()
-        return remoteApps.map { remote ->
-            val installed = getInstalledPackageInfo(remote.packageName)
-            val installedVersionCode = installed?.let { getVersionCode(it) }
+            val remoteApps = response.body() ?: emptyList()
+            result += remoteApps.map { remote ->
+                val installed = getInstalledPackageInfo(remote.packageName)
+                val installedVersionCode = installed?.let { getVersionCode(it) }
 
-            val status = when {
-                installed == null -> AppStatus.NotInstalled
-                installedVersionCode != null && installedVersionCode < remote.versionCode ->
-                    AppStatus.UpdateAvailable
+                val status = when {
+                    installed == null -> AppStatus.NotInstalled
+                    installedVersionCode != null && installedVersionCode < remote.versionCode ->
+                        AppStatus.UpdateAvailable
 
-                else -> AppStatus.UpToDate
-            }
-
-            TrackedApp(
-                remote = remote,
-                installedVersionCode = installedVersionCode,
-                installedVersionName = installed?.versionName,
-                status = status
-            )
+                    else -> AppStatus.UpToDate
+                }
+                if (remote.packageName !in seenPackageNames) {
+                    seenPackageNames.add(remote.packageName)
+                    TrackedApp(
+                        remote = remote.copy(id = "${i}_${remote.id}"),
+                        installedVersionCode = installedVersionCode,
+                        installedVersionName = installed?.versionName,
+                        status = status
+                    )
+                } else {
+                    null
+                }
+            }.filterNotNull()
         }
-
+        return result.toList()
     }
 
     suspend fun fetchFeaturedApps(): List<FeaturedApp> {

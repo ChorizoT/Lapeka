@@ -123,7 +123,7 @@ fun App(viewModel: ListViewModel = viewModel()) {
         OfflineState { isOffline = context.isOffline }
     } else if (!welcomeDone && IS_FOSS) {
         WelcomeScreenFOSS(onGetStarted = {
-            viewModel.setManifestUrl(it)
+            viewModel.setManifestUrl(0,it)
             AppPreferences.welcomeDone = true
             welcomeDone = true
         })
@@ -269,12 +269,26 @@ fun App(viewModel: ListViewModel = viewModel()) {
         SettingsSheet(
             viewModel,
             windowSizeClass,
-            initialUrl = uiState.manifestUrl,
+            urls = uiState.manifestUrls,
             onDismiss = { viewModel.toggleSettings(false) },
-            onSave = { url ->
-                viewModel.setManifestUrl(url)
-                viewModel.toggleSettings(false)
+            onSave = { id, url ->
+                if (id >= uiState.manifestUrls.size){
+                    viewModel.addManifestUrl(url)
+                }else if (url == ""){
+                    viewModel.deleteManifestUrl(id)
+                }else {
+                    viewModel.setManifestUrl(id, url)
+                }
+                //viewModel.toggleSettings(false)
             }
+        )
+    }
+    uiState.appToReport?.let { appToReport ->
+        ReportSheet(
+            app = appToReport,
+            windowSizeClass = windowSizeClass,
+            onDismiss = { viewModel.dismissReportSheet() },
+            onSubmit = { message -> viewModel.submitReport(message) }
         )
     }
     if (showDialog) {

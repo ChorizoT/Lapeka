@@ -280,7 +280,7 @@ data class Account(
     val email: String,
     val img: String,
     val authorizations: List<Authorization>,
-    val birthdate: Long,
+    val birthdate: Instant,
     val creationDate: Instant,
     val lastUpdated: Instant,
 )

@@ -106,4 +106,11 @@
         <item quantity="other">Don\'t forget your birthday in %1$d days.</item>
     </plurals>
     <string name="action_share_shortcut">Share</string>
+    <string name="action_report">Report</string>
+    <string name="report_title">Report App</string>
+    <string name="report_subtitle">Help us improve by reporting issues with this app.</string>
+    <string name="report_message_label">Your report</string>
+    <string name="report_message_placeholder">Describe the issue you encountered…</string>
+    <string name="text_no_update_available">Nothing on the radar. All apps are up to date.</string>
+    <string name="action_add">Add</string>
 </resources>

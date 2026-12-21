@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,9 +21,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,11 +34,15 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
@@ -79,9 +87,9 @@ import kotlin.time.Duration.Companion.milliseconds
 fun SettingsSheet(
     viewModel: ListViewModel,
     windowSizeClass: WindowSizeClass,
-    initialUrl: String,
+    urls: Array<String>,
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit
+    onSave: (Int, String) -> Unit
 ) {
     val ctx = LocalContext.current
     val activity = LocalActivity.current
@@ -124,10 +132,10 @@ fun SettingsSheet(
         ) {
             SettingsContent(
                 viewModel,
-                initialUrl,
+                urls,
                 selectedDarkModeOption,
                 MaterialTheme.colorScheme.surfaceContainerLow,
-                onSave = { onSave(it) },
+                onSave = { id, url -> onSave(id, url) },
                 onDismiss = _onDismiss,
                 onShowDarkModeDialog = {
                     currentDarkMode = selectedDarkModeOption
@@ -153,10 +161,10 @@ fun SettingsSheet(
              ) {
                  SettingsContent(
                      viewModel,
-                     initialUrl,
+                     urls,
                      selectedDarkModeOption,
                      AlertDialogDefaults.containerColor,
-                     onSave = { onSave(it) },
+                     onSave = { id, url -> onSave(id, url) },
                      onDismiss = onDismiss,
                      onShowDarkModeDialog = {
                          currentDarkMode = selectedDarkModeOption
@@ -234,14 +242,13 @@ fun SettingsSheet(
 @Composable
 fun SettingsContent(
     viewModel: ListViewModel,
-    initialUrl: String,
+    urls: Array<String>,
     selectedDarkModeOption: String,
     backgroundColor: Color,
-    onSave: (String) -> Unit,
+    onSave: (Int, String) -> Unit,
     onDismiss: () -> Unit,
     onShowDarkModeDialog: () -> Unit
 ) {
-    var url by remember { mutableStateOf(initialUrl) }
     val ctx = LocalContext.current
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
@@ -295,16 +302,48 @@ fun SettingsContent(
 
         // --- SECTION RESEAU ---
         SettingsSection(title = titleNetwork) {
-            SettingsTextFieldTile(
+            SettingsTile(
                 title = stringResource(R.string.text_manifest_endpoint),
-                value = url,
-                onValueSave = { newUrl ->
-                    url = newUrl; if (newUrl.isNotBlank()) onSave(newUrl)
-                },
-                label = stringResource(R.string.text_api_url),
                 icon = painterResource(R.drawable.cloud_24),
-                position = TilePosition.START
+                position = TilePosition.START,
+                action = {
+                    FilledTonalIconButton(
+                        onClick = {
+                            onSave(urls.size, "")
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.add_24),
+                            contentDescription = stringResource(R.string.action_add)
+                        )
+                    }
+                }
             )
+            if (urls.isEmpty()){
+                SettingsTextFieldTile(
+                    title = "",
+                    value = "",
+                    onValueSave = { newUrl ->
+                        onSave(0, newUrl)
+                    },
+                    label = stringResource(R.string.text_api_url),
+                    position = TilePosition.MIDDLE
+                )
+            }
+            for (i in urls.indices){
+                SettingsTextFieldTile(
+                    title = "",
+                    value = urls[i],
+                    onValueSave = { newUrl ->
+                        onSave(i, newUrl)
+                    },
+                    label = stringResource(R.string.text_api_url),
+                    position = TilePosition.MIDDLE
+                )
+            }
+
+
             var show_featured_apps by remember {
                 mutableStateOf(
                     AppPreferences.showFeaturedApps

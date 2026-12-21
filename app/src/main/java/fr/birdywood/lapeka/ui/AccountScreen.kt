@@ -1,5 +1,6 @@
 package fr.birdywood.lapeka.ui
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -29,12 +30,11 @@ import fr.birdywood.lapeka.birdyauth.Account
 import fr.birdywood.lapeka.R
 import fr.birdywood.lapeka.ui.theme.LapekaTheme
 import kotlinx.coroutines.launch
-import java.text.DateFormat
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -70,43 +70,27 @@ fun LoggedInView(
     onRefresh: () -> Unit,
     onEdit: () -> Unit
 ) {
-    val monthFormatter = remember { SimpleDateFormat("MMM", Locale.getDefault()) }
-    val dayFormatter = remember { SimpleDateFormat("dd", Locale.getDefault()) }
+    val monthFormatter = remember { DateTimeFormatter.ofPattern("MMM", Locale.getDefault()) }
+    val dayFormatter = remember { DateTimeFormatter.ofPattern("dd", Locale.getDefault()) }
 
-    val birthDate = remember(account.birthdate) {
-        if (account.birthdate != 0L) Date(account.birthdate * 1000) else null
+    val birthdayInfo = remember(account.birthdate) {
+        val epochMillis = account.birthdate.toEpochMilliseconds()
+        val birthLocalDate = java.time.Instant.ofEpochMilli(epochMillis)
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate()
+
+        val today = LocalDate.now()
+        var nextBirthday = birthLocalDate.withYear(today.year)
+        if (nextBirthday.isBefore(today)) {
+            nextBirthday = nextBirthday.plusYears(1)
+        }
+
+        val daysUntil = ChronoUnit.DAYS.between(today, nextBirthday)
+        birthLocalDate to daysUntil
     }
 
-    val daysUntilBirthday = remember(account.birthdate) {
-        if (account.birthdate != 0L) {
-            val today = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-
-            val birthCalendar =
-                Calendar.getInstance().apply { timeInMillis = account.birthdate * 1000 }
-
-            val nextBirthday = Calendar.getInstance().apply {
-                set(Calendar.YEAR, today.get(Calendar.YEAR))
-                set(Calendar.MONTH, birthCalendar.get(Calendar.MONTH))
-                set(Calendar.DAY_OF_MONTH, birthCalendar.get(Calendar.DAY_OF_MONTH))
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-
-            if (nextBirthday.before(today)) {
-                nextBirthday.add(Calendar.YEAR, 1)
-            }
-
-            val diff = nextBirthday.timeInMillis - today.timeInMillis
-            TimeUnit.MILLISECONDS.toDays(diff)
-        } else null
-    }
+    val birthDate = birthdayInfo.first
+    val daysUntilBirthday = birthdayInfo.second
 
     Card(
         modifier = Modifier
@@ -158,7 +142,7 @@ fun LoggedInView(
             Spacer(modifier = Modifier.height(24.dp))
 
             // --- COMPOSANT ANNIVERSAIRE FAÇON WIDGET ---
-            if (birthDate != null && daysUntilBirthday != null) {
+            if (birthDate != null) {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge, // Bords très arrondis
                     color = MaterialTheme.colorScheme.secondaryContainer, // Fond teinté pastel
@@ -257,17 +241,17 @@ fun LoggedInViewPreview() {
     LapekaTheme {
         LoggedInView(
             Account(
-            "id",
-            "username",
-            "firstname",
-            "lastname",
-            "email",
-            "img",
-            listOf(),
-            10,
+                "id",
+                "username",
+                "firstname",
+                "lastname",
+                "email",
+                "img",
+                listOf(),
+                Instant.fromEpochMilliseconds(0L),
                 Clock.System.now(),
                 Clock.System.now()
-        ), {}, {}, {})
+            ), {}, {}, {})
     }
 }
 
