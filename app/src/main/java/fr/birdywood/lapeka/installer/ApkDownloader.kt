@@ -1,6 +1,7 @@
 package fr.birdywood.lapeka.installer
 
 import android.content.Context
+import fr.birdywood.lapeka.utils.SafePath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -27,7 +28,7 @@ class ApkDownloader(
         withContext(Dispatchers.IO) {
             try {
                 val cacheDir = File(context.cacheDir, "apks").apply { mkdirs() }
-                val outFile = File(cacheDir, fileName)
+                val outFile = File(cacheDir, SafePath.sanitize(fileName))
 
                 val request = Request.Builder().url(url).build()
                 client.newCall(request).execute().use { response ->
@@ -63,6 +64,10 @@ class ApkDownloader(
                             "Checksum mismatch (expected $expectedSha256, got $actual)"
                         )
                     }
+                }else{
+                    return@withContext Result.Failure(
+                        "Checksum is missing in manifest"
+                    )
                 }
 
                 Result.Success(outFile)

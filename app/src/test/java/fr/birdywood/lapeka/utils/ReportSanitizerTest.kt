@@ -1,6 +1,5 @@
-package fr.birdywood.lapeka
+package fr.birdywood.lapeka.utils
 
-import fr.birdywood.lapeka.utils.ReportSanitizer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test

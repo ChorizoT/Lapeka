@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import fr.birdywood.lapeka.BuildConfig
 import fr.birdywood.lapeka.R
 import fr.birdywood.lapeka.data.AppStatus
 import fr.birdywood.lapeka.data.FeaturedApp
@@ -407,7 +408,7 @@ private fun AppCard(app: TrackedApp, isMultiColumn: Boolean, onAction: () -> Uni
                             model = app.remote.iconUrl,
                             contentDescription = null,
                             error = painterResource(R.drawable.android_24),
-                            placeholder = painterResource(R.drawable.rounded_apps_24),
+                            placeholder = painterResource(R.drawable.android_24),
                             modifier = Modifier
                                 .size(sizeIcon.dp)
                                 .clip(clip)
@@ -522,20 +523,24 @@ private fun AppCard(app: TrackedApp, isMultiColumn: Boolean, onAction: () -> Uni
                         Text(annotatedString, style = MaterialTheme.typography.bodySmall)
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Start
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_report),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .clickable(onClick = onReport)
-                                .padding(horizontal = 0.dp, vertical = 4.dp)
-                        )
+                    val IS_FOSS by remember { mutableStateOf(BuildConfig.IS_FOSS) }
+
+                    if (!IS_FOSS) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Start
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_report),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable(onClick = onReport)
+                                    .padding(horizontal = 0.dp, vertical = 4.dp)
+                            )
+                        }
                     }
 
                 }

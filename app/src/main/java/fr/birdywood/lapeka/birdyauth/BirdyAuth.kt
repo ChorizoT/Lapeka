@@ -71,6 +71,7 @@ class BirdyAuth(
     // ---------- Public state ----------
 
     private val _account = MutableStateFlow(store.account(json))
+
     /** Cached account (null = logged out). Call [refresh] to validate it with the server. */
     val account: StateFlow<Account?> = _account.asStateFlow()
 
@@ -84,7 +85,11 @@ class BirdyAuth(
 
     /** OkHttp client with [BaTokenInterceptor]. Reuse it for your own APIs. */
     val httpClient: OkHttpClient = OkHttpClient.Builder()
-        .addInterceptor(BaTokenInterceptor(getToken = { store.token }, setToken = { store.token = it }))
+        .addNetworkInterceptor(
+            BaTokenInterceptor(
+                getToken = { store.token },
+                setToken = { store.token = it })
+        )
         .build()
 
     /** Retrofit with auth + kotlinx.serialization: auth.retrofit(url).create(Api::class.java) */
@@ -136,7 +141,8 @@ class BirdyAuth(
         val verifier = store.pendingVerifier ?: error("No login in progress")
         store.pendingVerifier = null
 
-        val response = api.exchange(ExchangeRequest(codeVerifier = verifier, authorizationCode = authCode))
+        val response =
+            api.exchange(ExchangeRequest(codeVerifier = verifier, authorizationCode = authCode))
         store.token = response.token
         try {
             loadAccount()
@@ -184,7 +190,9 @@ class BirdyAuth(
     private fun newChallenge(): String {
         val verifier = base64Url(ByteArray(32).also { SecureRandom().nextBytes(it) })
         store.pendingVerifier = verifier
-        return base64Url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)))
+        return base64Url(
+            MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
+        )
     }
 
     private fun base64Url(bytes: ByteArray): String =
@@ -232,22 +240,32 @@ interface BirdyAuthListener {
 class BaTokenInterceptor(
     private val getToken: () -> String?,
     private val setToken: (String) -> Unit,
+    private val allowedDomain: String = "birdywood.fr",
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request().newBuilder().apply {
-            getToken()?.let { addHeader("Cookie", "${BirdyAuth.COOKIE_NAME}=$it") }
+        val original = chain.request()
+        val request = original.newBuilder().apply {
+            removeHeader("Cookie")
+            getToken()?.let { token ->
+                if (original.url.host.matchesDomain(allowedDomain)) {
+                    addHeader("Cookie", "${BirdyAuth.COOKIE_NAME}=$token")
+                }
+            }
         }.build()
 
         val response = chain.proceed(request)
 
-        response.headers("Set-Cookie").forEach { setCookie ->
-            if (setCookie.startsWith("${BirdyAuth.COOKIE_NAME}=")) {
+        if (response.request.url.host.matchesDomain(allowedDomain)) {
+            response.headers("Set-Cookie").forEach { setCookie ->
                 val value = setCookie.substringAfter("=").substringBefore(";")
                 if (value.isNotBlank()) setToken(value)
             }
         }
         return response
     }
+
+    private fun String.matchesDomain(domain: String): Boolean =
+        this == domain || endsWith(".$domain")
 }
 
 // ---------- Retrofit API ----------
@@ -329,15 +347,26 @@ private class SecureStore(context: Context) {
 
     var token: String?
         get() = tokenCache
-        set(value) { tokenCache = value; persist(KEY_TOKEN, value) }
+        set(value) {
+            tokenCache = value; persist(KEY_TOKEN, value)
+        }
 
     /** PKCE verifier of the login in progress (survives process death while the tab is open). */
     var pendingVerifier: String?
         get() = verifierCache
-        set(value) { verifierCache = value; persist(KEY_VERIFIER, value) }
+        set(value) {
+            verifierCache = value; persist(KEY_VERIFIER, value)
+        }
 
     fun account(json: Json): Account? =
-        (accountCache?.let { runCatching { json.decodeFromString(Account.serializer(), it) }.getOrNull() })//?: Account("", "", "", "", "", "", emptyList(), 0, "", "")
+        (accountCache?.let {
+            runCatching {
+                json.decodeFromString(
+                    Account.serializer(),
+                    it
+                )
+            }.getOrNull()
+        })//?: Account("", "", "", "", "", "", emptyList(), 0, "", "")
 
     fun saveAccount(json: Json, account: Account) {
         val raw = json.encodeToString(Account.serializer(), account)

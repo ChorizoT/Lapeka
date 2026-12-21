@@ -107,8 +107,8 @@
     </plurals>
     <string name="action_share_shortcut">Share</string>
     <string name="action_report">Report</string>
-    <string name="report_title">Report App</string>
-    <string name="report_subtitle">Help us improve by reporting issues with this app.</string>
+    <string name="report_title">Report</string>
+    <string name="report_subtitle">Help keep Lapeka accurate by reporting a bug, outdated app, or suspicious file. Only app info (name, package, version), manifest URL and your message are sent — no personal data.</string>
     <string name="report_message_label">Your report</string>
     <string name="report_message_placeholder">Describe the issue you encountered…</string>
     <string name="text_no_update_available">Nothing on the radar. All apps are up to date.</string>

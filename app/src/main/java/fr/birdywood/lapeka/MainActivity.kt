@@ -33,8 +33,6 @@ class MainActivity : ComponentActivity() {
             auth.refresh()
         }
 
-        //val pref = PreferenceSystem(this)
-
         setContent {
             val darkTheme = when (AppPreferences.themeMode){
                 stringResource(R.string.settings_select_light) -> false
@@ -67,7 +65,7 @@ class MainActivity : ComponentActivity() {
         val uri = intent.data ?: return
         if (auth.isAuthDeepLink(uri) && !BuildConfig.IS_FOSS) {
             lifecycleScope.launch { val result = auth.handleDeepLink(uri)
-                result.onSuccess { Log.d("Lapeka", "DeepLink auth succeeded: $it") }
+                result.onSuccess { Log.d("Lapeka", "DeepLink auth succeeded") }
                     .onFailure { Log.e("Lapeka", "DeepLink auth failed", it) } }
         }else{
             Log.e("Lapeka", "Not a BirdyAuth deeplink")

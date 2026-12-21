@@ -22,7 +22,7 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 
-# --- Retire les logs en release (bonus, recommandé) ---
+# --- Logs ---
 -assumenosideeffects class android.util.Log {
     public static *** d(...);
     public static *** v(...);
