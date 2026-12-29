@@ -88,7 +88,7 @@
     <string name="featured_apps">My creations</string>
     <string name="featured_apps_subtitle">Show BirdyWood\'s app</string>
     <string name="github_changelog">Changelog</string>
-    <string name="labs_subtitle">New experimental UI</string>
+    <string name="labs_subtitle">Try experimental UI &amp; beta apps </string>
     <string name="action_share">Share Lapeka</string>
     <string name="labs_title">Lapeka Labs</string>
     <string name="foss_url">URL</string>
@@ -113,4 +113,7 @@
     <string name="report_message_placeholder">Describe the issue you encountered…</string>
     <string name="text_no_update_available">Nothing on the radar. All apps are up to date.</string>
     <string name="action_add">Add</string>
+    <string name="label_beta">Beta</string>
+    <string name="label_archived">Archived</string>
+    <string name="label_deprecated">DEPRECATED</string>
 </resources>

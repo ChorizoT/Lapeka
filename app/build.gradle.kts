@@ -16,8 +16,8 @@ android {
         applicationId = "fr.birdywood.lapeka"
         minSdk = 26
         targetSdk = 37
-        versionCode = 30
-        versionName = "2.4.1"
+        versionCode = 31
+        versionName = "2.5.0"
     }
 
     flavorDimensions += "version"

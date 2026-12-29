@@ -11,7 +11,10 @@ import java.util.concurrent.TimeUnit
 
 object NetworkModule {
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
 
     // Placeholder base URL: every real request overrides the full path via @Url.
     private const val BASE_URL = "https://vps.birdywood.fr/"

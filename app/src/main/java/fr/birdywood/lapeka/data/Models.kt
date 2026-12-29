@@ -1,5 +1,6 @@
 package fr.birdywood.lapeka.data
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -13,12 +14,21 @@ data class RemoteAppInfo(
     val packageName: String,
     val versionCode: Long,
     val versionName: String,
+    val status: RemoteAppStatus = RemoteAppStatus.STABLE,
     val apkUrl: String,
-    val sha256: String? = null,
+    val sha256: String,
     val changelog: String? = null,
     val iconUrl: String? = null,
     val lastUpdate: Long
 )
+
+@Serializable
+enum class RemoteAppStatus {
+    @SerialName("stable") STABLE,
+    @SerialName("beta") BETA,
+    @SerialName("deprecated") DEPRECATED,
+    @SerialName("archived") ARCHIVED
+}
 
 /**
  * UI/domain-level state combining remote info with what's actually installed on device.

@@ -44,7 +44,7 @@ object AppPreferences {
     var themeMode: String by pref({ darkmodeString })
     var dynamicTheme: Boolean by pref(false)
     var welcomeDone: Boolean by pref(false)
-    var labs: Boolean by pref(true)
+    var labs: Boolean by pref(false)
     var lastVersionCode: Int by pref(-1)
     var showFeaturedApps: Boolean by pref({ !BuildConfig.IS_FOSS })
     var manifestUrlArr: Array<String> by pref({ if (BuildConfig.IS_FOSS) arrayOf() else arrayOf("https://lapeka.labs.birdywood.fr/data")}, MANIFEST_URLS_KEY)

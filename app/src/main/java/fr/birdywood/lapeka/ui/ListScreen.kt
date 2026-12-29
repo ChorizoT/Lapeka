@@ -80,6 +80,7 @@ import fr.birdywood.lapeka.BuildConfig
 import fr.birdywood.lapeka.R
 import fr.birdywood.lapeka.data.AppStatus
 import fr.birdywood.lapeka.data.FeaturedApp
+import fr.birdywood.lapeka.data.RemoteAppStatus
 import fr.birdywood.lapeka.data.TrackedApp
 import fr.birdywood.lapeka.utils.AppPreferences
 import fr.birdywood.lapeka.utils.FilterSelect
@@ -102,43 +103,45 @@ fun ListScreen(viewModel: ListViewModel = viewModel()) {
 
     Column {
         val scrollState = rememberScrollState()
-        if (labs) {
-            FlowRow(
-                Modifier
-                    .padding(horizontal = 0.dp)
-                    .fillMaxWidth()
-                    .horizontalScroll(scrollState)
-                    .padding(bottom = 12.dp)
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Spacer(modifier = Modifier.width(14.dp))
-                FilterSelect.entries.forEachIndexed { index, filter ->
-                    ToggleButton(
-                        checked = uiState.filter == filter,
-                        onCheckedChange = { viewModel.setFilter(filter) },
-                        shapes =
-                            when (index) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                FilterSelect.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                            },
-                        modifier = Modifier.semantics { role = Role.RadioButton },
-                    ) {
-                        if (uiState.filter == filter) {
-                            Icon(
-                                painterResource(R.drawable.rounded_check_24),
-                                contentDescription = "Done icon",
-                                modifier = Modifier.size(FilterChipDefaults.IconSize)
-                            )
-                            Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-                        }
-                        Text(stringResource(filter.idString))
+
+        FlowRow(
+            Modifier
+                .padding(horizontal = 0.dp)
+                .fillMaxWidth()
+                .horizontalScroll(scrollState)
+                .padding(bottom = 12.dp)
+                .padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(
+                ButtonGroupDefaults.ConnectedSpaceBetween,
+                Alignment.CenterHorizontally
+            ),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Spacer(modifier = Modifier.width(14.dp))
+            FilterSelect.entries.forEachIndexed { index, filter ->
+                ToggleButton(
+                    checked = uiState.filter == filter,
+                    onCheckedChange = { viewModel.setFilter(filter) },
+                    shapes =
+                        when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            FilterSelect.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                    modifier = Modifier.semantics { role = Role.RadioButton },
+                ) {
+                    if (uiState.filter == filter) {
+                        Icon(
+                            painterResource(R.drawable.rounded_check_24),
+                            contentDescription = "Done icon",
+                            modifier = Modifier.size(FilterChipDefaults.IconSize)
+                        )
+                        Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
                     }
+                    Text(stringResource(filter.idString))
                 }
-                Spacer(modifier = Modifier.width(14.dp))
             }
+            Spacer(modifier = Modifier.width(14.dp))
         }
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             // Calculate how many columns fit in the current width
@@ -153,16 +156,12 @@ fun ListScreen(viewModel: ListViewModel = viewModel()) {
                 verticalItemSpacing = 12.dp,
                 modifier = Modifier.fillMaxSize()
             ) {
-                if (!labs) {
-                    item(span = StaggeredGridItemSpan.FullLine) {
-                        Spacer(Modifier.height(12.dp))
-                    }
-                }
-
                 if (uiState.isLoadingApps) {
                     item(span = StaggeredGridItemSpan.FullLine) {
                         Box(
-                            Modifier.fillMaxSize().padding(vertical = 50.dp),
+                            Modifier
+                                .fillMaxSize()
+                                .padding(vertical = 50.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             ContainedLoadingIndicator()
@@ -175,6 +174,9 @@ fun ListScreen(viewModel: ListViewModel = viewModel()) {
                             it.remote.packageName.includeSearch(search) || it.remote.name.includeSearch(
                                 search
                             )
+                        }
+                        .filter {
+                            it.remote.status != RemoteAppStatus.BETA || labs
                         }
                     if (itemsFiltered.isEmpty()) {
                         item(span = StaggeredGridItemSpan.FullLine) {
@@ -196,18 +198,19 @@ fun ListScreen(viewModel: ListViewModel = viewModel()) {
                                 Column(
                                     Modifier
                                         .padding(16.dp)
-                                        .padding(vertical = 100.dp).fillMaxWidth(),
+                                        .padding(vertical = 100.dp)
+                                        .fillMaxWidth(),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        if (uiState.filter == FilterSelect.UPDATE_AVAILABLE){
+                                        if (uiState.filter == FilterSelect.UPDATE_AVAILABLE) {
                                             Text(
                                                 stringResource(R.string.text_no_update_available),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 textAlign = TextAlign.Center
                                             )
-                                        }else {
+                                        } else {
                                             Icon(
                                                 painterResource(R.drawable.planet_24),
                                                 modifier = Modifier.size(72.dp),
@@ -366,7 +369,13 @@ fun OfflineState(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun AppCard(app: TrackedApp, isMultiColumn: Boolean, onAction: () -> Unit, onCancel: () -> Unit, onReport: () -> Unit) {
+private fun AppCard(
+    app: TrackedApp,
+    isMultiColumn: Boolean,
+    onAction: () -> Unit,
+    onCancel: () -> Unit,
+    onReport: () -> Unit
+) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val appCond =
         app.status is AppStatus.Downloading || app.status is AppStatus.Installing || app.status is AppStatus.Queued
@@ -375,177 +384,229 @@ private fun AppCard(app: TrackedApp, isMultiColumn: Boolean, onAction: () -> Uni
         animationSpec = tween(durationMillis = 300),
         label = "IntegerAnimation"
     )
-
-    Card(
-        onClick = { expanded = !expanded },
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceContainerHighest),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    Box(
+        Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val clip = if (appCond) CircleShape else RoundedCornerShape(10.dp)
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(clip)
-                    /*.background(MaterialTheme.colorScheme.secondaryContainer)*/,
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (app.remote.iconUrl.isNullOrBlank()) {
-                        Icon(
-                            painterResource(R.drawable.android_24),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(sizeIcon.dp)
-                                .clip(clip),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        AsyncImage(
-                            model = app.remote.iconUrl,
-                            contentDescription = null,
-                            error = painterResource(R.drawable.android_24),
-                            placeholder = painterResource(R.drawable.android_24),
-                            modifier = Modifier
-                                .size(sizeIcon.dp)
-                                .clip(clip)
-                        )
-                    }
-
-                    if (app.status is AppStatus.Downloading) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = appCond,
-                            enter = fadeIn(),
-                            exit = fadeOut()
-                        ) {
-                            CircularWavyProgressIndicator({ app.status.progress })
-                        }
-                    } else if (app.status is AppStatus.Queued) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = appCond,
-                            enter = fadeIn(),
-                            exit = fadeOut()
-                        ) {
-                            CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+        Card(
+            onClick = { expanded = !expanded },
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth(),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceContainerHighest),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val clip = if (appCond) CircleShape else RoundedCornerShape(10.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(clip)
+                        /*.background(MaterialTheme.colorScheme.secondaryContainer)*/,
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (app.remote.iconUrl.isNullOrBlank()) {
+                            Icon(
+                                painterResource(R.drawable.android_24),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(sizeIcon.dp)
+                                    .clip(clip),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            AsyncImage(
+                                model = app.remote.iconUrl,
+                                contentDescription = null,
+                                error = painterResource(R.drawable.android_24),
+                                placeholder = painterResource(R.drawable.android_24),
+                                modifier = Modifier
+                                    .size(sizeIcon.dp)
+                                    .clip(clip)
                             )
                         }
-                    } else {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = appCond,
-                            enter = fadeIn(),
-                            exit = fadeOut()
-                        ) {
-                            CircularWavyProgressIndicator()
+
+                        if (app.status is AppStatus.Downloading) {
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = appCond,
+                                enter = fadeIn(),
+                                exit = fadeOut()
+                            ) {
+                                CircularWavyProgressIndicator({ app.status.progress })
+                            }
+                        } else if (app.status is AppStatus.Queued) {
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = appCond,
+                                enter = fadeIn(),
+                                exit = fadeOut()
+                            ) {
+                                CircularProgressIndicator(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            }
+                        } else {
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = appCond,
+                                enter = fadeIn(),
+                                exit = fadeOut()
+                            ) {
+                                CircularWavyProgressIndicator()
+                            }
                         }
                     }
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            app.remote.name,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            versionSubtitle(LocalContext.current, app),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    StatusAction(app = app, onInstall = onAction, onCancel = onCancel)
                 }
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        app.remote.name,
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        versionSubtitle(LocalContext.current, app),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                StatusAction(app = app, onInstall = onAction, onCancel = onCancel)
-            }
-            Spacer(Modifier.height(2.dp))
-            Text(
-                app.remote.desc,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                minLines = if (isMultiColumn) 2 else 1,
-                maxLines = if (expanded) Int.MAX_VALUE else 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .animateContentSize()
-            )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    app.remote.desc,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    minLines = if (isMultiColumn) 2 else 1,
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .animateContentSize()
+                )
 
-            /*AnimatedVisibility(visible = app.status == AppStatus.DOWNLOADING || app.status == AppStatus.INSTALLING) {
+                /*AnimatedVisibility(visible = app.status == AppStatus.DOWNLOADING || app.status == AppStatus.INSTALLING) {
                 AppProgressIndicator()
             }*/
 
-            AnimatedVisibility(visible = expanded) {
-                Column {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    DetailRow(
-                        label = stringResource(R.string.item_package),
-                        value = app.remote.packageName
-                    )
-                    DetailRow(
-                        label = stringResource(R.string.item_latest_update),
-                        value = getDateInstance().format(Date(app.remote.lastUpdate * 1000))
-                    )
-                    DetailRow(
-                        label = stringResource(R.string.item_latest_version_code),
-                        value = app.remote.versionCode.toString()
-                    )
-                    app.installedVersionCode?.let {
+                AnimatedVisibility(visible = expanded) {
+                    Column {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Spacer(modifier = Modifier.height(12.dp))
                         DetailRow(
-                            label = stringResource(R.string.item_installed_version_code),
-                            value = it.toString()
+                            label = stringResource(R.string.item_package),
+                            value = app.remote.packageName
                         )
-                    }
-
-                    app.remote.changelog?.takeIf { it.isNotBlank() }?.let { changelog ->
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            stringResource(R.string.item_changelog),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        DetailRow(
+                            label = stringResource(R.string.item_latest_update),
+                            value = getDateInstance().format(Date(app.remote.lastUpdate * 1000))
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        val annotatedString = buildAnnotatedString {
-
-                            withLink(LinkAnnotation.Url(url = changelog)) {
-                                withStyle(
-                                    style = SpanStyle(color = MaterialTheme.colorScheme.primary)
-                                ) {
-                                    append(changelog)
-                                }
-                            }
-                        }
-                        Text(annotatedString, style = MaterialTheme.typography.bodySmall)
-                    }
-
-                    val IS_FOSS by remember { mutableStateOf(BuildConfig.IS_FOSS) }
-
-                    if (!IS_FOSS) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Start
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_report),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable(onClick = onReport)
-                                    .padding(horizontal = 0.dp, vertical = 4.dp)
+                        DetailRow(
+                            label = stringResource(R.string.item_latest_version_code),
+                            value = app.remote.versionCode.toString()
+                        )
+                        app.installedVersionCode?.let {
+                            DetailRow(
+                                label = stringResource(R.string.item_installed_version_code),
+                                value = it.toString()
                             )
                         }
-                    }
 
+                        app.remote.changelog?.takeIf { it.isNotBlank() }?.let { changelog ->
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                stringResource(R.string.item_changelog),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            val annotatedString = buildAnnotatedString {
+
+                                withLink(LinkAnnotation.Url(url = changelog)) {
+                                    withStyle(
+                                        style = SpanStyle(color = MaterialTheme.colorScheme.primary)
+                                    ) {
+                                        append(changelog)
+                                    }
+                                }
+                            }
+                            Text(annotatedString, style = MaterialTheme.typography.bodySmall)
+                        }
+
+                        val IS_FOSS by remember { mutableStateOf(BuildConfig.IS_FOSS) }
+
+                        if (!IS_FOSS) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Start
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.action_report),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable(onClick = onReport)
+                                        .padding(horizontal = 0.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                    }
                 }
             }
         }
+
+        when (app.remote.status) {
+            RemoteAppStatus.STABLE -> {}
+            RemoteAppStatus.BETA ->
+                Badge(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 4.dp, y = (-4).dp),
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ) {
+                    Text(
+                        text = stringResource(R.string.label_beta),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+
+            RemoteAppStatus.ARCHIVED ->
+                Badge(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 4.dp, y = (-4).dp),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                ) {
+                    Text(
+                        text = stringResource(R.string.label_archived),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+
+            RemoteAppStatus.DEPRECATED ->
+                Badge(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 4.dp, y = (-4).dp),
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                ) {
+                    Text(
+                        text = stringResource(R.string.label_deprecated),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+        }
+
     }
 }
 

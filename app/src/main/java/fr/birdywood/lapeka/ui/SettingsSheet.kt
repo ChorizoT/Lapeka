@@ -360,7 +360,7 @@ fun SettingsContent(
                             AppPreferences.showFeaturedApps = it
                             delay(200.milliseconds)
                             onDismiss()
-                            activity?.finish()
+                            activity?.recreate()
                         }
                     },
                     icon = painterResource(R.drawable.editor_choice_24),

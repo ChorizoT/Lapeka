@@ -16,36 +16,42 @@ class AppsRepository(
         val result = mutableListOf<TrackedApp>()
         val seenPackageNames = mutableSetOf<String>()
 
+
         for ((i, url) in manifestConfig.manifestUrls.withIndex()) {
-            if (url.isBlank()) continue
-            val response = apiService.getApps(url, force = forceReload)
-            if (!response.isSuccessful) throw IOException("Manifest fetch failed: HTTP ${response.code()}")
+            try {
+                if (url.isBlank()) continue
+                val response = apiService.getApps(url, force = forceReload)
+                if (!response.isSuccessful) throw IOException("Manifest fetch failed: HTTP ${response.code()}")
 
-            val remoteApps = response.body() ?: emptyList()
-            result += remoteApps.map { remote ->
-                val installed = getInstalledPackageInfo(remote.packageName)
-                val installedVersionCode = installed?.let { getVersionCode(it) }
+                val remoteApps = response.body() ?: emptyList()
+                result += remoteApps.map { remote ->
+                    val installed = getInstalledPackageInfo(remote.packageName)
+                    val installedVersionCode = installed?.let { getVersionCode(it) }
 
-                val status = when {
-                    installed == null -> AppStatus.NotInstalled
-                    installedVersionCode != null && installedVersionCode < remote.versionCode ->
-                        AppStatus.UpdateAvailable
+                    val status = when {
+                        installed == null -> AppStatus.NotInstalled
+                        installedVersionCode != null && installedVersionCode < remote.versionCode ->
+                            AppStatus.UpdateAvailable
 
-                    else -> AppStatus.UpToDate
-                }
-                if (remote.packageName !in seenPackageNames) {
-                    seenPackageNames.add(remote.packageName)
-                    TrackedApp(
-                        remote = remote.copy(id = "${i}_${remote.id}"),
-                        installedVersionCode = installedVersionCode,
-                        installedVersionName = installed?.versionName,
-                        status = status
-                    )
-                } else {
-                    null
-                }
-            }.filterNotNull()
+                        else -> AppStatus.UpToDate
+                    }
+                    if (remote.packageName !in seenPackageNames) {
+                        seenPackageNames.add(remote.packageName)
+                        TrackedApp(
+                            remote = remote.copy(id = "${i}_${remote.id}"),
+                            installedVersionCode = installedVersionCode,
+                            installedVersionName = installed?.versionName,
+                            status = status
+                        )
+                    } else {
+                        null
+                    }
+                }.filterNotNull()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
+
         return result.toList()
     }
 
@@ -55,7 +61,10 @@ class AppsRepository(
 
         var apps = response.body() ?: emptyList()
 
-        apps = apps.filter { it.img != "" && !it.img.substringBefore('?').substringBefore('#').substringAfterLast('.', "").equals("svg", ignoreCase = true)} //Exclude apps without image and apps with image in SVG
+        apps = apps.filter {
+            it.img != "" && !it.img.substringBefore('?').substringBefore('#')
+                .substringAfterLast('.', "").equals("svg", ignoreCase = true)
+        } //Exclude apps without image and apps with image in SVG
         apps = apps.filter { it.id != "lapeka" } // Remove Lapeka app
         return apps
     }

@@ -68,14 +68,30 @@ Your endpoint should return a JSON array with the following structure:
     "packageName": "com.example.app",
     "versionCode": 42,
     "versionName": "1.2.0",
-    "apkUrl": "https://your-domain/apks/app-1.2.0.apk",
-    "sha256": "sha256-checksum-for-verification",
-    "changelog": "https://link-to-changelog-or-text",
-    "iconUrl": "https://link-to-app-icon.png",
-    "lastUpdate": 1723886400
+    "apkUrl": "https://example.com/apks/app-1.2.0.apk",
+    "lastUpdate": 1723886400,
+    "sha256": "<sha256 of the APK>",
+    "status": "stable",
+    "changelog": "https://example.com/changelog",
+    "iconUrl": "https://example.com/icon.png"
   }
 ]
 ```
+
+
+| Field | Required | Description |
+|---|---|---|
+| `id` | ✅ | Unique identifier |
+| `name`, `desc` | ✅ | Name and short description |
+| `packageName` | ✅ | Android package name |
+| `versionCode` | ✅ | Integer, increases with each release |
+| `versionName` | ✅ | Version shown to users |
+| `apkUrl` | ✅ | Direct link to the APK |
+| `lastUpdate` | ✅ | Unix timestamp in seconds |
+| `sha256` | ✅ | APK checksum, used to verify the download |
+| `status` | | `stable` (default), `beta`, `deprecated` or `archived` |
+| `changelog` | | Link or text |
+| `iconUrl` | | Link to the app icon |
 
 If you want to set it to the default value, clear the app's cache and data.
 
