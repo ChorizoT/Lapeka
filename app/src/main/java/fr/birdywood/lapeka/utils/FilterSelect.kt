@@ -25,9 +25,9 @@ fun List<TrackedApp>.filterApps(filter: FilterSelect): List<TrackedApp> {
                 }
             }
         //FilterSelect.A_TO_Z -> this.sortedByDescending{ it.remote.name }
-        FilterSelect.INSTALLED_APP -> this.filter { it.status == AppStatus.UpToDate }
-        FilterSelect.UPDATE_AVAILABLE -> this.filter { it.status == AppStatus.UpdateAvailable }
-        FilterSelect.NOT_INSTALLED -> this.filter { it.status == AppStatus.NotInstalled }
+        FilterSelect.INSTALLED_APP -> this.filter { it.status == UpToDate }
+        FilterSelect.UPDATE_AVAILABLE -> this.filter { it.status == UpdateAvailable }
+        FilterSelect.NOT_INSTALLED -> this.filter { it.status == NotInstalled }
     }
 
 }

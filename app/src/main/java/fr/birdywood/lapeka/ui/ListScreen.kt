@@ -2,6 +2,7 @@ package fr.birdywood.lapeka.ui
 
 import android.content.Context
 import android.content.Intent
+import android.util.Patterns
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -64,10 +65,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
@@ -385,7 +388,7 @@ private fun AppCard(
         label = "IntegerAnimation"
     )
     Box(
-        Modifier.fillMaxWidth()
+        Modifier.fillMaxWidth().padding(top=4.dp)
     ) {
         Card(
             onClick = { expanded = !expanded },
@@ -522,13 +525,24 @@ private fun AppCard(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             val annotatedString = buildAnnotatedString {
+                                append(changelog)
 
-                                withLink(LinkAnnotation.Url(url = changelog)) {
-                                    withStyle(
-                                        style = SpanStyle(color = MaterialTheme.colorScheme.primary)
-                                    ) {
-                                        append(changelog)
-                                    }
+                                val matcher = Patterns.WEB_URL.matcher(changelog)
+                                while (matcher.find()) {
+                                    val url = matcher.group()
+                                    addLink(
+                                        url = LinkAnnotation.Url(
+                                            url = url,
+                                            styles = TextLinkStyles(
+                                                style = SpanStyle(
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    textDecoration = TextDecoration.Underline
+                                                )
+                                            )
+                                        ),
+                                        start = matcher.start(),
+                                        end = matcher.end()
+                                    )
                                 }
                             }
                             Text(annotatedString, style = MaterialTheme.typography.bodySmall)
