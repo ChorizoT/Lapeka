@@ -151,7 +151,7 @@ fun App(viewModel: ListViewModel = viewModel()) {
                     ),
                 containerColor = Color.Transparent,
                 topBar = {
-                    NewTopSearchBar(
+                    TopSearchBar(
                         queryValue = uiState.searchQuery,
                         isExpandedScreen = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded,
                         onQueryChange = { newValue ->

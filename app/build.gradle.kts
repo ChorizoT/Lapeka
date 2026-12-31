@@ -16,13 +16,14 @@ android {
         applicationId = "fr.birdywood.lapeka"
         minSdk = 26
         targetSdk = 37
-        versionCode = 32
-        versionName = "2.5.1"
+        versionCode = 33
+        versionName = "2.5.2"
     }
 
     flavorDimensions += "version"
     productFlavors {
         create("full") {
+            isDefault = true
             buildConfigField("Boolean", "IS_FOSS", "false")
             manifestPlaceholders["deepLinkHost"] = "auth"
         }
@@ -102,5 +103,6 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
 
     implementation(libs.junit)
+    implementation(libs.kotlinx.datetime)
 
 }

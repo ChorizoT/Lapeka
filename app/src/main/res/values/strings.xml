@@ -100,7 +100,7 @@
     <string name="filter_installed">Installed</string>
     <string name="filter_update">Updates available</string>
     <string name="filter_not_installed">Not installed</string>
-    <string name="text_no_matching_app">Houston, we have a problem... No matching apps found.</string>
+    <string name="text_no_matching_app">Houston, we have a problem… No matching apps found.</string>
     <plurals name="account_birthday_not_today">
         <item quantity="one">Don\'t forget your birthday in %1$d day.</item>
         <item quantity="other">Don\'t forget your birthday in %1$d days.</item>

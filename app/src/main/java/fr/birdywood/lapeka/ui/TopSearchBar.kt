@@ -1,6 +1,5 @@
 package fr.birdywood.lapeka.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -9,12 +8,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +28,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -43,7 +38,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,14 +50,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import fr.birdywood.lapeka.BuildConfig
 import fr.birdywood.lapeka.R
 import fr.birdywood.lapeka.utils.add
@@ -73,7 +66,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun NewTopSearchBar(
+fun TopSearchBar(
     queryValue: String,
     isExpandedScreen: Boolean,
     onQueryChange: (String) -> Unit,
@@ -139,23 +132,6 @@ fun NewTopSearchBar(
                 animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
                 label = "placeholderAlignment"
             )
-
-            // Bouton Menu (Placé de manière absolue à gauche)
-            if (!isExpandedScreen)
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = !isExpanded,
-                    enter = fadeIn(tween(150)),
-                    exit = fadeOut(tween(150)),
-                    modifier = Modifier.align(Alignment.CenterStart)
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_launcher_foreground),
-                        contentDescription = "Menu",
-                        modifier = Modifier
-                            .padding(start = 12.dp, end = 8.dp)
-                            .size(46.dp)
-                    )
-                }
 
             Box(
                 modifier = Modifier
@@ -334,6 +310,23 @@ fun NewTopSearchBar(
                             )
                         }
                     }
+                }
+
+            // Bouton Menu (Placé de manière absolue à gauche)
+            if (!isExpandedScreen)
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !isExpanded,
+                    enter = fadeIn(tween(150)),
+                    exit = fadeOut(tween(150)),
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    SeasonalLogo(
+                        logo = painterResource(R.drawable.ic_launcher_foreground),
+                        modifier = Modifier
+                            .padding(start = 12.dp, end = 8.dp)
+                            .size(46.dp)
+                            .zIndex(99f)
+                    )
                 }
         }
     }

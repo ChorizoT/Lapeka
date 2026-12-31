@@ -112,5 +112,5 @@
     <string name="action_add">Ajouter</string>
     <string name="label_beta">Beta</string>
     <string name="label_archived">Archivée</string>
-    <string name="label_deprecated">Dépreciée</string>
+    <string name="label_deprecated">Obsolète</string>
 </resources>

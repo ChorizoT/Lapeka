@@ -653,7 +653,7 @@ private fun StatusAction(app: TrackedApp, onInstall: () -> Unit, onCancel: () ->
         is AppStatus.UpToDate -> {
             val context = LocalContext.current
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (app.remote.id != "lapeka") {
+                if (app.remote.packageName != "fr.birdywood.lapeka") {
                     FilledTonalButton(
                         onClick = {
                             context.packageManager
