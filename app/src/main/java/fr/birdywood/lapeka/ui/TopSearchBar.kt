@@ -322,10 +322,9 @@ fun TopSearchBar(
                 ) {
                     SeasonalLogo(
                         logo = painterResource(R.drawable.ic_launcher_foreground),
+                        size = 46.dp,
                         modifier = Modifier
                             .padding(start = 12.dp, end = 8.dp)
-                            .size(46.dp)
-                            .zIndex(99f)
                     )
                 }
         }

@@ -246,11 +246,11 @@ fun ExpandedNavbar(
                     .fillMaxHeight()
                     .zIndex(90f),
                 header = {
-                    Icon(
-                        painterResource(R.drawable.ic_launcher_foreground),
-                        contentDescription = "Menu",
+                    SeasonalLogo(
+                        logo = painterResource(R.drawable.ic_launcher_foreground),
+                        size = 46.dp,
                         modifier = Modifier
-                            .size(46.dp)
+                            .padding(start = 12.dp, end = 8.dp)
                     )
                 }
             ) {
