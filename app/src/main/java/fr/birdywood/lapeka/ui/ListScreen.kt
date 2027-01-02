@@ -122,26 +122,37 @@ fun ListScreen(viewModel: ListViewModel = viewModel()) {
         ) {
             Spacer(modifier = Modifier.width(14.dp))
             FilterSelect.entries.forEachIndexed { index, filter ->
-                ToggleButton(
-                    checked = uiState.filter == filter,
-                    onCheckedChange = { viewModel.setFilter(filter) },
-                    shapes =
-                        when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            FilterSelect.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                ) {
-                    if (uiState.filter == filter) {
-                        Icon(
-                            painterResource(R.drawable.rounded_check_24),
-                            contentDescription = "Done icon",
-                            modifier = Modifier.size(FilterChipDefaults.IconSize)
-                        )
-                        Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
+                Box {
+                    ToggleButton(
+                        checked = uiState.filter == filter,
+                        onCheckedChange = { viewModel.setFilter(filter) },
+                        shapes =
+                            when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                FilterSelect.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                        modifier = Modifier.semantics { role = Role.RadioButton },
+                    ) {
+                        if (uiState.filter == filter) {
+                            Icon(
+                                painterResource(R.drawable.rounded_check_24),
+                                contentDescription = "Done icon",
+                                modifier = Modifier.size(FilterChipDefaults.IconSize)
+                            )
+                            Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
+                        }
+                        Text(stringResource(filter.idString))
+
                     }
-                    Text(stringResource(filter.idString))
+                    val count = uiState. apps.filter { it.status is AppStatus.UpdateAvailable }.size
+                    if (filter == FilterSelect.UPDATE_AVAILABLE && count > 0)
+                        Badge(
+                            Modifier.align(Alignment.TopEnd)
+                        ) {
+                            Text(count.toString())
+                        }
+
                 }
             }
             Spacer(modifier = Modifier.width(14.dp))
