@@ -1,0 +1,79 @@
+name: Create Draft Release
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "app/build.gradle.kts"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: "${{ startsWith(github.event.head_commit.message, 'chore: Bump version to ') }}"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code and full git history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Extract version and push tag
+        id: tag_step
+        run: |
+          VERSION=$(echo "${{ github.event.head_commit.message }}" | sed -n 's/^chore: Bump version to \([0-9.]*\).*/\1/p')
+          TAG="v$VERSION"
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git tag "$TAG"
+          git push origin "$TAG"
+
+      - name: Build final release body
+        env:
+          TAG: ${{ steps.tag_step.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          PREV=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+
+          if [ -n "$PREV" ]; then
+            RANGE="${PREV}..${TAG}"
+          else
+            RANGE="${TAG}"
+          fi
+
+          git log "$RANGE" --reverse --pretty=format:"%s" | grep -vE "^(chore: Bump version to|perf|style|test|ci|build)(\(|:| )" > commits.txt || true
+
+          {
+            echo "### Updates"
+
+            # 1. feat
+            grep -E "^feat(\([^)]+\))?:" commits.txt | sed -E 's/^feat(\([^)]+\))?:[[:space:]]*/* /' || true
+            # 2. fix
+            grep -E "^fix(\([^)]+\))?:" commits.txt | sed -E 's/^fix(\([^)]+\))?:[[:space:]]*/* /' || true
+            # 3. security
+            grep -E "^security(\([^)]+\))?:" commits.txt | sed -E 's/^security(\([^)]+\))?:[[:space:]]*/* /' || true
+            # 4. doc / docs
+            grep -E "^docs?(\([^)]+\))?:" commits.txt | sed -E 's/^docs?(\([^)]+\))?:[[:space:]]*/* /' || true
+            # 5. Other commits (refactor, other chore commits, etc.) without their optional prefix
+            grep -vE "^(feat|fix|security|docs?)(\([^)]+\))?:" commits.txt | sed -E 's/^[a-zA-Z]+(\([^)]+\))?:[[:space:]]*/* /' || true
+
+            echo
+            echo "### Downloads"
+            echo "* **FOSS Version:** Download the open-source APK directly from the **Assets** section below."
+            echo "* **Full Version:** Get it from our website: [lapeka.labs.birdywood.fr](https://lapeka.labs.birdywood.fr/)"
+            echo
+            if [ -n "$PREV" ]; then
+              echo "**Full Changelog**: https://github.com/${REPO}/compare/${PREV}...${TAG}"
+            fi
+          } > body.md
+
+      - name: Create GitHub Draft Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag_step.outputs.tag }}
+        run: gh release create "$TAG" --draft --title "$TAG" --notes-file body.md
