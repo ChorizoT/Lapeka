@@ -50,7 +50,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -184,9 +186,13 @@ fun ToolbarTextIconButton(
         animationSpec = tween(durationMillis = 250),
         label = "toolbar_button_padding",
     )
+    val haptic = LocalHapticFeedback.current
     CompositionLocalProvider(LocalRippleConfiguration provides null) {
         TextButton(
-            onClick = onClick,
+            onClick = {
+                onClick();
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+            },
             modifier = modifier,
             // Remove TextButton's own padding — the pill Box handles spacing instead
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
